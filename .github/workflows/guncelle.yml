@@ -1,0 +1,48 @@
+# Her pazartesi kataloğu günceller ve siteyi GitHub Pages'te yeniden yayınlar.
+name: Katalog guncelle ve yayinla
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"   # Pazartesi 07:00 UTC = 10:00 Türkiye
+  workflow_dispatch:       # Actions sekmesinden elle de çalıştırılabilir
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  guncelle:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python guncelle.py
+      - name: Degisiklik varsa kaydet
+        run: |
+          git config user.name "katalog-bot"
+          git config user.email "katalog-bot@users.noreply.github.com"
+          git add models.json
+          git diff --cached --quiet || git commit -m "Katalog otomatik guncellendi"
+          git push
+
+  yayinla:
+    needs: [guncelle]
+    if: always() && (needs.guncelle.result == 'success' || needs.guncelle.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4

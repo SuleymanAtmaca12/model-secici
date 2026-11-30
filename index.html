@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Seçici — Bilgisayarıma hangi AI modeli uygun?</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a;
+    --text: #e6e8ec; --muted: #9aa1ad; --accent: #7c9cff;
+    --ok: #3fbf7f; --mid: #e0a83a; --slow: #e07a3a; --no: #d9534f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 28px 32px 8px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { color: var(--muted); margin: 0; }
+  .wrap { padding: 16px 32px 48px; max-width: 1400px; }
+  .hw { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
+  .hw .item { min-width: 160px; }
+  .hw label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .hw .val { font-size: 17px; font-weight: 600; }
+  .hw input { width: 110px; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+              border-radius: 8px; padding: 7px 10px; font-size: 16px; }
+  .hw .grow { flex: 1; }
+  .hw .toggle { text-transform: none; letter-spacing: 0; margin: 0 0 8px; }
+  .toggle { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .alan { margin-bottom: 28px; }
+  .alan h2 { font-size: 18px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 10px; }
+  .alan h2 span { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c);
+          border-radius: 10px; padding: 12px 14px; cursor: default; transition: transform .12s, border-color .12s; }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); border-left-color: var(--c); z-index: 5; }
+  .card.no > :not(.tip) { opacity: .45; }
+  .card.no:hover > :not(.tip) { opacity: .8; }
+  .rank { position: absolute; top: 10px; right: 12px; font-size: 12px; color: var(--muted); }
+  .card .name { font-weight: 600; font-size: 15px; padding-right: 30px; }
+  .meta { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; margin-top: 8px;
+           background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); font-weight: 600; }
+  .best { background: var(--accent); color: #0b0d12; margin-left: 6px; }
+  .bar { height: 4px; background: var(--panel2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .tip { display: none; position: absolute; left: 0; top: calc(100% + 6px); width: 340px; max-width: 80vw;
+         background: #232836; border: 1px solid var(--accent); border-radius: 10px; padding: 14px;
+         box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 13.5px; line-height: 1.5; }
+  .card:hover .tip { display: block; }
+  .tip b { color: var(--accent); }
+  .tip code { display: block; margin-top: 8px; background: #11141b; padding: 6px 8px; border-radius: 6px;
+              font-size: 12.5px; color: #c9d4ff; word-break: break-all; }
+  .tip .row { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); margin-top: 6px; }
+  .warn { background: #2a2416; border: 1px solid #5a4a20; color: #e8cf8a; padding: 10px 14px; border-radius: 8px;
+          margin-bottom: 16px; font-size: 14px; }
+  .scan { background: var(--accent); color: #0b0d12; border: 0; border-radius: 8px; padding: 10px 16px;
+          font-size: 15px; font-weight: 700; cursor: pointer; }
+  .scan:hover { filter: brightness(1.1); }
+  .sel { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px;
+         padding: 8px 10px; font-size: 15px; min-width: 110px; cursor: pointer; }
+  .sel.wide { min-width: 280px; }
+  .sel:focus { outline: none; border-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .oneri { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 10px; }
+  .oneri div { background: var(--panel2); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+  .oneri small { display: block; color: var(--muted); font-size: 12px; }
+  .oneri code { color: #c9d4ff; font-size: 12px; }
+  .presets { display: flex; gap: 6px; }
+  .presets button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+                    padding: 7px 10px; cursor: pointer; font-size: 13px; }
+  .presets button:hover { border-color: var(--accent); }
+  .ozet { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px;
+          margin-bottom: 20px; font-size: 14.5px; line-height: 1.6; }
+  .ozet.up { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, var(--panel)); }
+  .ozet .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .ozet .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+  .ozet .chip.new { border-color: var(--ok); color: var(--ok); }
+  .ozet .chip.fast { border-color: var(--accent); color: var(--accent); }
+  .new2 { background: #f2c94c; color: #0b0d12; margin-left: 6px; }
+  .yeni { background: var(--ok); color: #0b0d12; margin-left: 6px; }
+  .card.acildi { box-shadow: 0 0 0 1px var(--ok), 0 0 18px color-mix(in srgb, var(--ok) 35%, transparent); }
+  .tarama { display: none; background: var(--panel); border: 1px solid var(--accent); border-radius: 12px;
+            padding: 14px 18px; margin-bottom: 16px; font-size: 14.5px; line-height: 1.9; }
+  .tarama.acik { display: block; }
+  .tarama .adim { color: var(--muted); }
+  .tarama .adim.bitti { color: var(--text); }
+  .tarama .adim.bitti::before { content: "✅ "; }
+  .tarama .adim.suruyor::before { content: "⏳ "; }
+  .tarama .sonuc { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; color: var(--ok); }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--ok); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  footer { color: var(--muted); font-size: 12px; padding: 0 32px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Model Seçici</h1>
+  <p class="sub">Bilgisayarına uygun yerel AI modellerini alanlarına göre sıralar. Ayrıntıları görmek için bir modelin üzerine gel.</p>
+</header>
+
+<div class="wrap">
+  <div class="hw" id="hw">
+    <div class="item"><label>Ekran kartı</label><select id="gpu" class="sel wide"></select>
+      <div class="hint" id="gpuAd">Algılanıyor…</div></div>
+    <div class="item"><label>VRAM</label><select id="vram" class="sel"></select></div>
+    <div class="item"><label>RAM</label><select id="ram" class="sel"></select></div>
+    <div class="item"><label>Boş disk (depolama)</label><select id="disk" class="sel"></select></div>
+    <div class="item grow"></div>
+    <label class="toggle"><input type="checkbox" id="sadeceUygun"> Sadece çalışabilenleri göster</label>
+  </div>
+  <div id="uyari"></div>
+  <div id="ozet"></div>
+  <div id="oneri"></div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--ok)"></i>GPU'da hızlı</span>
+    <span><i class="dot" style="background:var(--mid)"></i>GPU + RAM (orta hız)</span>
+    <span><i class="dot" style="background:var(--slow)"></i>Sadece CPU (yavaş)</span>
+    <span><i class="dot" style="background:var(--no)"></i>Bu bilgisayarda çalışmaz</span>
+    <span><i class="dot" style="background:#b06ad9"></i>Disk alanı yetersiz</span>
+  </div>
+  <div id="liste"></div>
+</div>
+<footer id="foot"></footer>
+
+<script>
+const DURUM = {
+  gpu:  { s: 0, etiket: "GPU'da hızlı",       renk: "var(--ok)" },
+  hib:  { s: 1, etiket: "GPU + RAM, orta hız", renk: "var(--mid)" },
+  cpu:  { s: 2, etiket: "Sadece CPU, yavaş",   renk: "var(--slow)" },
+  yok:  { s: 3, etiket: "Çalışmaz",            renk: "var(--no)" },
+  disk: { s: 3, etiket: "Disk alanı yetersiz", renk: "#b06ad9" },
+};
+const GPULAR = [
+  ["Yok / sadece CPU (dahili grafik)", 0],
+  ["NVIDIA GTX 1650", 4], ["NVIDIA GTX 1660 / Super", 6],
+  ["NVIDIA RTX 2060", 6], ["NVIDIA RTX 2070 / 2080", 8], ["NVIDIA RTX 2080 Ti", 11],
+  ["NVIDIA RTX 3050", 8], ["NVIDIA RTX 3060", 12], ["NVIDIA RTX 3060 Ti / 3070", 8],
+  ["NVIDIA RTX 3080 (10 GB)", 10], ["NVIDIA RTX 3080 (12 GB)", 12], ["NVIDIA RTX 3090 / 3090 Ti", 24],
+  ["NVIDIA RTX 4050 Laptop", 6], ["NVIDIA RTX 4060 (Masaüstü/Laptop)", 8], ["NVIDIA RTX 4060 Ti (8 GB)", 8],
+  ["NVIDIA RTX 4060 Ti (16 GB)", 16], ["NVIDIA RTX 4070 / 4070 Super", 12], ["NVIDIA RTX 4070 Ti Super", 16],
+  ["NVIDIA RTX 4080 / 4080 Super", 16], ["NVIDIA RTX 4090", 24],
+  ["NVIDIA RTX 5060 / 5060 Ti (8 GB)", 8], ["NVIDIA RTX 5060 Ti (16 GB)", 16], ["NVIDIA RTX 5070", 12],
+  ["NVIDIA RTX 5070 Ti / 5080", 16], ["NVIDIA RTX 5090", 32],
+  ["AMD RX 6600 / 7600", 8], ["AMD RX 6700 XT / 7700 XT", 12], ["AMD RX 6800 / 7800 XT", 16],
+  ["AMD RX 7900 XT", 20], ["AMD RX 7900 XTX", 24],
+  ["Apple M serisi 16 GB (birleşik bellek)", 11], ["Apple M serisi 32 GB (birleşik bellek)", 22],
+  ["Apple M serisi 64 GB (birleşik bellek)", 45],
+];
+const VRAMLAR = [0, 2, 4, 6, 8, 10, 11, 12, 16, 20, 22, 24, 32, 45, 48, 80];
+const RAMLAR = [8, 12, 16, 24, 32, 48, 64, 96, 128];
+const DISKLER = [10, 20, 50, 100, 200, 500, 1000, 2000];
+let KATALOG = null;
+let TEMEL = null;   // taramada bulunan gerçek donanım {vram, ram, ad}
+
+function uygunluk(m, vram, ram, disk = Infinity) {
+  if (disk < m.boyut_gb + 1) return DURUM.disk;  // indirilecek dosya + pay
+  const gerek = m.boyut_gb + 0.8;              // model + bağlam/çalışma payı
+  if (vram >= gerek) return DURUM.gpu;
+  // Modelin en az yarısı GPU'ya sığmıyorsa hız CPU seviyesine düşer
+  if (vram > 0 && vram >= gerek * 0.5 && vram + ram * 0.5 >= gerek) return DURUM.hib;
+  if (ram * 0.6 >= gerek) return DURUM.cpu;
+  return DURUM.yok;
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function ciz() {
+  const vram = parseFloat(document.getElementById("vram").value) || 0;
+  const ram = parseFloat(document.getElementById("ram").value) || 0;
+  const disk = parseFloat(document.getElementById("disk").value) || 0;
+  const sadece = document.getElementById("sadeceUygun").checked;
+  const temel = TEMEL || { vram, ram, disk };
+  const yukseltildi = vram !== temel.vram || ram !== temel.ram || disk !== temel.disk;
+  const yeniAcilan = [], hizlanan = [], oneriler = [];
+  for (const m of KATALOG.modeller) {
+    m.d = uygunluk(m, vram, ram, disk);
+    m.t = uygunluk(m, temel.vram, temel.ram, temel.disk);
+    m.degisim = yukseltildi && m.d.s < m.t.s ? (m.t.s === 3 ? "yeni" : "hiz") : null;
+    if (m.degisim === "yeni") yeniAcilan.push(m);
+    if (m.degisim === "hiz") hizlanan.push(m);
+  }
+  ozetCiz(vram, ram, temel, yukseltildi, yeniAcilan, hizlanan);
+  let html = "";
+  for (const [key, baslik] of Object.entries(KATALOG.alanlar)) {
+    let ms = KATALOG.modeller.filter(m => m.alan === key)
+      .sort((a, b) => a.d.s - b.d.s || b.kalite - a.kalite);
+    // Çalışabilenler içinde en kaliteliyi öne çıkar (hızlı olanlar arasından önce)
+    const calisan = ms.filter(m => m.d.s < 3);
+    const enIyi = calisan.filter(m => m.d.s === calisan[0]?.d.s).sort((a,b) => b.kalite - a.kalite)[0];
+    oneriler.push([baslik, enIyi]);
+    if (sadece) ms = calisan;
+    if (!ms.length) continue;
+    html += `<section class="alan"><h2>${esc(baslik)} <span>${calisan.length}/${KATALOG.modeller.filter(m=>m.alan===key).length} model çalışır</span></h2><div class="grid">`;
+    ms.forEach((m, i) => {
+      const degisimRozet = m.degisim === "yeni" ? '<span class="badge yeni">🔓 Yeni açıldı</span>'
+        : m.degisim === "hiz" ? `<span class="badge yeni">⚡ Hızlandı (önce: ${m.t.etiket})</span>` : "";
+      html += `<div class="card ${m.d.s === 3 ? "no" : ""} ${m.degisim ? "acildi" : ""}" style="--c:${m.d.renk}">
+        <span class="rank">#${i + 1}</span>
+        <div class="name">${esc(m.ad)}</div>
+        <div class="meta">${esc(m.parametre)} · ~${m.boyut_gb} GB · Türkçe: ${esc(m.turkce)}</div>
+        <span class="badge">${m.d.etiket}</span>${m === enIyi ? '<span class="badge best">★ En iyi seçim</span>' : ""}${degisimRozet}${m.yeni ? '<span class="badge new2">🆕 Yeni</span>' : ""}
+        <div class="bar"><i style="width:${m.kalite}%"></i></div>
+        <div class="tip">
+          <b>${esc(m.ad)}</b><br>${esc(m.aciklama)}
+          <div class="row"><span>Kalite puanı</span><span>${m.kalite}/100</span></div>
+          <div class="row"><span>Gereken bellek</span><span>~${(m.boyut_gb + 0.8).toFixed(1)} GB</span></div>
+          <div class="row"><span>Lisans</span><span>${esc(m.lisans)}</span></div>
+          <code>${esc(m.komut)}</code>
+        </div>
+      </div>`;
+    });
+    html += "</div></section>";
+  }
+  document.getElementById("liste").innerHTML = html;
+  const toplamGb = oneriler.filter(o => o[1]).reduce((t, o) => t + o[1].boyut_gb, 0);
+  document.getElementById("oneri").innerHTML = `<div class="ozet">🎯 <b>Bu donanım için önerilerim</b>
+    <span class="hint">(${gpuAdi()} · ${vram} GB VRAM · ${ram} GB RAM · ${disk} GB boş disk — hepsini indirmek ~${toplamGb.toFixed(0)} GB)</span>
+    ${toplamGb > disk ? `<div class="hint" style="color:var(--mid)">⚠️ Önerilerin hepsi diske aynı anda sığmaz; ihtiyacın olanları seçerek indir.</div>` : ""}
+    <div class="oneri">${oneriler.map(([b, m]) => m
+      ? `<div><small>${esc(b)}</small><b>${esc(m.ad)}</b> · ${m.d.etiket}<br><code>${esc(m.komut)}</code></div>`
+      : `<div><small>${esc(b)}</small><span style="color:var(--no)">Uygun model yok</span></div>`).join("")}</div></div>`;
+}
+
+function ozetCiz(vram, ram, temel, yukseltildi, yeni, hizli) {
+  const el = document.getElementById("ozet");
+  const calisan = KATALOG.modeller.filter(m => m.d.s < 3).length;
+  const gpuda = KATALOG.modeller.filter(m => m.d.s === 0).length;
+  if (!yukseltildi) {
+    el.innerHTML = `<div class="ozet">💻 <b>${esc(temel.ad || "Bilgisayarın")}</b> · ${temel.vram} GB VRAM · ${temel.ram} GB RAM<br>
+      ${KATALOG.modeller.length} modelden <b>${calisan}</b> tanesi çalışır, <b>${gpuda}</b> tanesi GPU'da hızlı çalışır.
+      Yukarıdan farklı bir ekran kartı, RAM veya disk seçerek hangi modellerin açılacağını görebilirsin.</div>`;
+    return;
+  }
+  const fark = [];
+  if (gpuAdi() !== temel.ad) fark.push(`<b>${esc(gpuAdi())}</b>`);
+  const disk = parseFloat(document.getElementById("disk").value) || 0;
+  if (disk !== temel.disk) fark.push(`Disk ${temel.disk} → <b>${disk} GB</b>`);
+  if (vram !== temel.vram) fark.push(`VRAM ${temel.vram} → <b>${vram} GB</b>`);
+  if (ram !== temel.ram) fark.push(`RAM ${temel.ram} → <b>${ram} GB</b>`);
+  const chip = (m, c) => `<span class="chip ${c}">${esc(m.ad)}</span>`;
+  el.innerHTML = `<div class="ozet ${yeni.length || hizli.length ? "up" : ""}">🔧 Senaryo: ${fark.join(" · ")}<br>
+    ${yeni.length ? `🔓 <b>${yeni.length} yeni model açılıyor</b>` : "Yeni açılan model yok"}
+    ${hizli.length ? ` · ⚡ <b>${hizli.length} model hızlanıyor</b>` : ""}
+    · Toplam çalışan: <b>${calisan}</b>, GPU'da hızlı: <b>${gpuda}</b>
+    <div class="chips">${yeni.map(m => chip(m, "new")).join("")}${hizli.map(m => chip(m, "fast")).join("")}</div></div>`;
+}
+
+function gpuAdi() {
+  const s = document.getElementById("gpu");
+  return s.options[s.selectedIndex]?.dataset.ad || "";
+}
+function secenekEkle(id, deger, metin) {
+  const s = document.getElementById(id);
+  let o = [...s.options].find(o => parseFloat(o.value) === deger && (!metin || o.dataset.ad === metin));
+  if (!o) {
+    o = new Option(metin ? `${metin} — ${deger} GB (algılanan)` : `${deger} GB (algılanan)`, deger);
+    if (metin) o.dataset.ad = metin;
+    s.add(o, 0);
+  }
+  s.value = deger; o.selected = true;
+}
+function listeleriDoldur() {
+  const g = document.getElementById("gpu");
+  for (const [ad, v] of GPULAR) { const o = new Option(`${ad} — ${v} GB`, v); o.dataset.ad = ad; g.add(o); }
+  for (const [id, liste] of [["vram", VRAMLAR], ["ram", RAMLAR], ["disk", DISKLER]])
+    for (const v of liste) document.getElementById(id).add(new Option(v >= 1000 ? `${v / 1000} TB` : `${v} GB`, v));
+  g.addEventListener("change", () => { document.getElementById("vram").value = g.value; ciz(); });
+  document.getElementById("vram").addEventListener("change", ciz);
+  document.getElementById("ram").addEventListener("change", ciz);
+  document.getElementById("disk").addEventListener("change", ciz);
+}
+
+// Sayfa açılınca donanımı sessizce okumayı dener; olmazsa varsayılan değerlerle başlar.
+async function donanimOku() {
+  try {
+    const hw = await (await fetch("/api/donanim")).json();
+    TEMEL = { vram: hw.gpu.vram_gb, ram: hw.ram_gb ?? 16, ad: hw.gpu.ad, disk: hw.disk_bos_gb ?? 100 };
+    document.getElementById("gpuAd").textContent = "Bilgisayarından algılandı";
+    document.getElementById("uyari").innerHTML = hw.ollama ? "" :
+      '<div class="warn">Ollama kurulu değil. Modelleri çalıştırmak için <b>ollama.com</b> adresinden kurabilirsin; kartlardaki komutlar Ollama içindir.</div>';
+  } catch {
+    TEMEL = { vram: 8, ram: 16, ad: "NVIDIA RTX 4060 (Masaüstü/Laptop)", disk: 100 };
+    document.getElementById("gpuAd").textContent = "Listeden kendi donanımını seç";
+  }
+  secenekEkle("gpu", TEMEL.vram, TEMEL.ad);
+  secenekEkle("vram", TEMEL.vram);
+  secenekEkle("ram", TEMEL.ram);
+  secenekEkle("disk", TEMEL.disk);
+  ciz();
+}
+
+async function basla() {
+  KATALOG = await (await fetch("models.json")).json();
+  document.getElementById("foot").textContent =
+    `Son güncelleme: ${KATALOG.son_guncelleme || KATALOG.katalog_tarihi} · ${KATALOG.modeller.length} model (${KATALOG.modeller.filter(m => m.yeni).length} yeni) · ${KATALOG.not} Kalite puanları yaklaşık ve göreceli karşılaştırma içindir.`;
+  listeleriDoldur();
+  document.getElementById("sadeceUygun").addEventListener("input", ciz);
+  await donanimOku();
+}
+basla();
+</script>
+</body>
+</html>
